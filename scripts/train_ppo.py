@@ -16,12 +16,13 @@ from ppo_agent import PPOPolicy, PPOTrainer, RolloutBuffer, featurize
 
 
 def run_episode(policy, frame, max_steps=100000, collect=True,
-                deterministic=False):
+                deterministic=False, greedy_action=False):
     buf = RolloutBuffer() if collect else None
     steps = 0
     episode_reward = 0.0
     pending = None
     greedy_matches = 0
+    chosen_invalid_sum = 0.0
 
     def finish_pending(reward, done):
         nonlocal episode_reward
@@ -47,12 +48,19 @@ def run_episode(policy, frame, max_steps=100000, collect=True,
 
         # The C frame carries the reward for the preceding action.
         finish_pending(data["reward"], False)
-        action, logp, value = policy.act(g_b, c_b, m_b,
-                                         deterministic=deterministic)
+        if greedy_action:
+            action = torch.zeros(1, dtype=torch.long)
+            logp = torch.zeros(1)
+            value = torch.zeros(1)
+        else:
+            action, logp, value = policy.act(g_b, c_b, m_b,
+                                             deterministic=deterministic)
         action_idx = int(action.item())
         n_cand = data["n_cand"]
         action_idx = min(action_idx, n_cand - 1) if n_cand > 0 else 0
         victim_block = data["cand"][action_idx] if n_cand > 0 else 0
+        if n_cand > 0:
+            chosen_invalid_sum += float(data["features"][4 + action_idx * 5])
 
         frame.write_victim(victim_block)
 
@@ -64,7 +72,8 @@ def run_episode(policy, frame, max_steps=100000, collect=True,
         frame.signal_done()
         steps += 1
 
-    return buf, episode_reward, steps, greedy_matches / max(steps, 1)
+    return (buf, episode_reward, steps, greedy_matches / max(steps, 1),
+            chosen_invalid_sum / max(steps, 1))
 
 
 def main():
@@ -88,12 +97,13 @@ def main():
 
     for ep in range(1):
         t0 = time.time()
-        buf, ep_reward, steps, greedy_fraction = run_episode(
+        buf, ep_reward, steps, greedy_fraction, chosen_invalid = run_episode(
             policy, frame, collect=args.train)
         dt = time.time() - t0
 
-        msg = f"Episode {ep+1}/{args.episodes}: steps={steps} " \
-                  f"reward={ep_reward:.4f} greedy_match={greedy_fraction:.3f} time={dt:.2f}s"
+        msg = (f"Episode {ep+1}: steps={steps} "
+               f"reward={ep_reward:.4f} greedy_match={greedy_fraction:.3f} "
+               f"chosen_invalid={chosen_invalid:.3f} time={dt:.2f}s")
 
         if args.train and buf is not None and len(buf) > 0:
             stats = trainer.update(buf)

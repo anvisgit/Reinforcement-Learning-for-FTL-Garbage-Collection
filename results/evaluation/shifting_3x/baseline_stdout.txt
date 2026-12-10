@@ -1,0 +1,687 @@
+=== FTL-RL Benchmark ===
+LBA_COUNT=13056  N_WRITES=39168  WORKLOAD=shifting_hot
+
+--- Baselines (seed=101) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33078
+  Total writes : 72246
+  Total erases : 900
+  GC runs      : 900
+  GC copies    : 33078
+  WAF          : 1.8445
+  Erase spread: min=1 max=5 sd=0.7704 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 72055
+  Total writes : 111223
+  Total erases : 1509
+  GC runs      : 1509
+  GC copies    : 72055
+  WAF          : 2.8396
+  Erase spread: min=1 max=9 sd=1.8051 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 32888
+  Total writes : 72056
+  Total erases : 897
+  GC runs      : 897
+  GC copies    : 32888
+  WAF          : 1.8397
+  Erase spread: min=2 max=5 sd=0.5303 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=102) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 35064
+  Total writes : 74232
+  Total erases : 931
+  GC runs      : 931
+  GC copies    : 35064
+  WAF          : 1.8952
+  Erase spread: min=2 max=5 sd=0.7480 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 75639
+  Total writes : 114807
+  Total erases : 1565
+  GC runs      : 1565
+  GC copies    : 75639
+  WAF          : 2.9311
+  Erase spread: min=1 max=9 sd=1.8368 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34164
+  Total writes : 73332
+  Total erases : 917
+  GC runs      : 917
+  GC copies    : 34164
+  WAF          : 1.8722
+  Erase spread: min=2 max=5 sd=0.5239 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=103) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33854
+  Total writes : 73022
+  Total erases : 912
+  GC runs      : 912
+  GC copies    : 33854
+  WAF          : 1.8643
+  Erase spread: min=2 max=5 sd=0.7474 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 71867
+  Total writes : 111035
+  Total erases : 1506
+  GC runs      : 1506
+  GC copies    : 71867
+  WAF          : 2.8348
+  Erase spread: min=2 max=8 sd=1.5867 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33650
+  Total writes : 72818
+  Total erases : 909
+  GC runs      : 909
+  GC copies    : 33650
+  WAF          : 1.8591
+  Erase spread: min=2 max=5 sd=0.5279 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=104) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34234
+  Total writes : 73402
+  Total erases : 918
+  GC runs      : 918
+  GC copies    : 34234
+  WAF          : 1.8740
+  Erase spread: min=1 max=5 sd=0.7657 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 76406
+  Total writes : 115574
+  Total erases : 1577
+  GC runs      : 1577
+  GC copies    : 76406
+  WAF          : 2.9507
+  Erase spread: min=1 max=9 sd=1.7638 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33975
+  Total writes : 73143
+  Total erases : 914
+  GC runs      : 914
+  GC copies    : 33975
+  WAF          : 1.8674
+  Erase spread: min=2 max=5 sd=0.5330 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=105) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34487
+  Total writes : 73655
+  Total erases : 922
+  GC runs      : 922
+  GC copies    : 34487
+  WAF          : 1.8805
+  Erase spread: min=1 max=5 sd=0.7840 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 75826
+  Total writes : 114994
+  Total erases : 1568
+  GC runs      : 1568
+  GC copies    : 75826
+  WAF          : 2.9359
+  Erase spread: min=1 max=9 sd=1.6771 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34100
+  Total writes : 73268
+  Total erases : 916
+  GC runs      : 916
+  GC copies    : 34100
+  WAF          : 1.8706
+  Erase spread: min=3 max=5 sd=0.5170 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=106) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 32884
+  Total writes : 72052
+  Total erases : 897
+  GC runs      : 897
+  GC copies    : 32884
+  WAF          : 1.8396
+  Erase spread: min=2 max=5 sd=0.7906 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 73212
+  Total writes : 112380
+  Total erases : 1527
+  GC runs      : 1527
+  GC copies    : 73212
+  WAF          : 2.8692
+  Erase spread: min=1 max=9 sd=1.7078 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 32886
+  Total writes : 72054
+  Total erases : 897
+  GC runs      : 897
+  GC copies    : 32886
+  WAF          : 1.8396
+  Erase spread: min=2 max=4 sd=0.5154 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=107) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33584
+  Total writes : 72752
+  Total erases : 908
+  GC runs      : 908
+  GC copies    : 33584
+  WAF          : 1.8574
+  Erase spread: min=1 max=5 sd=0.7892 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 77056
+  Total writes : 116224
+  Total erases : 1587
+  GC runs      : 1587
+  GC copies    : 77056
+  WAF          : 2.9673
+  Erase spread: min=1 max=9 sd=1.7928 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33266
+  Total writes : 72434
+  Total erases : 903
+  GC runs      : 903
+  GC copies    : 33266
+  WAF          : 1.8493
+  Erase spread: min=2 max=4 sd=0.5070 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=108) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33658
+  Total writes : 72826
+  Total erases : 909
+  GC runs      : 909
+  GC copies    : 33658
+  WAF          : 1.8593
+  Erase spread: min=1 max=5 sd=0.7638 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 71667
+  Total writes : 110835
+  Total erases : 1503
+  GC runs      : 1503
+  GC copies    : 71667
+  WAF          : 2.8297
+  Erase spread: min=1 max=8 sd=1.5722 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33021
+  Total writes : 72189
+  Total erases : 899
+  GC runs      : 899
+  GC copies    : 33021
+  WAF          : 1.8431
+  Erase spread: min=2 max=5 sd=0.5228 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=109) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33654
+  Total writes : 72822
+  Total erases : 909
+  GC runs      : 909
+  GC copies    : 33654
+  WAF          : 1.8592
+  Erase spread: min=1 max=5 sd=0.8037 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 74234
+  Total writes : 113402
+  Total erases : 1543
+  GC runs      : 1543
+  GC copies    : 74234
+  WAF          : 2.8953
+  Erase spread: min=1 max=9 sd=1.6212 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33147
+  Total writes : 72315
+  Total erases : 901
+  GC runs      : 901
+  GC copies    : 33147
+  WAF          : 1.8463
+  Erase spread: min=2 max=5 sd=0.5150 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=110) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33591
+  Total writes : 72759
+  Total erases : 908
+  GC runs      : 908
+  GC copies    : 33591
+  WAF          : 1.8576
+  Erase spread: min=2 max=5 sd=0.7327 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 72512
+  Total writes : 111680
+  Total erases : 1516
+  GC runs      : 1516
+  GC copies    : 72512
+  WAF          : 2.8513
+  Erase spread: min=2 max=9 sd=1.7880 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33208
+  Total writes : 72376
+  Total erases : 902
+  GC runs      : 902
+  GC copies    : 33208
+  WAF          : 1.8478
+  Erase spread: min=2 max=5 sd=0.5149 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=111) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34430
+  Total writes : 73598
+  Total erases : 921
+  GC runs      : 921
+  GC copies    : 34430
+  WAF          : 1.8790
+  Erase spread: min=2 max=5 sd=0.7694 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 73317
+  Total writes : 112485
+  Total erases : 1529
+  GC runs      : 1529
+  GC copies    : 73317
+  WAF          : 2.8719
+  Erase spread: min=2 max=9 sd=1.6356 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34302
+  Total writes : 73470
+  Total erases : 919
+  GC runs      : 919
+  GC copies    : 34302
+  WAF          : 1.8758
+  Erase spread: min=3 max=5 sd=0.5151 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=112) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34167
+  Total writes : 73335
+  Total erases : 917
+  GC runs      : 917
+  GC copies    : 34167
+  WAF          : 1.8723
+  Erase spread: min=1 max=5 sd=0.7913 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 73401
+  Total writes : 112569
+  Total erases : 1530
+  GC runs      : 1530
+  GC copies    : 73401
+  WAF          : 2.8740
+  Erase spread: min=1 max=9 sd=1.7632 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33332
+  Total writes : 72500
+  Total erases : 904
+  GC runs      : 904
+  GC copies    : 33332
+  WAF          : 1.8510
+  Erase spread: min=2 max=5 sd=0.5144 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=113) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33851
+  Total writes : 73019
+  Total erases : 912
+  GC runs      : 912
+  GC copies    : 33851
+  WAF          : 1.8643
+  Erase spread: min=1 max=5 sd=0.7731 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 73903
+  Total writes : 113071
+  Total erases : 1538
+  GC runs      : 1538
+  GC copies    : 73903
+  WAF          : 2.8868
+  Erase spread: min=0 max=9 sd=1.8006 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33149
+  Total writes : 72317
+  Total erases : 901
+  GC runs      : 901
+  GC copies    : 33149
+  WAF          : 1.8463
+  Erase spread: min=2 max=4 sd=0.5074 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=114) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34943
+  Total writes : 74111
+  Total erases : 929
+  GC runs      : 929
+  GC copies    : 34943
+  WAF          : 1.8921
+  Erase spread: min=1 max=5 sd=0.7335 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 75455
+  Total writes : 114623
+  Total erases : 1562
+  GC runs      : 1562
+  GC copies    : 75455
+  WAF          : 2.9264
+  Erase spread: min=2 max=9 sd=1.7999 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34363
+  Total writes : 73531
+  Total erases : 920
+  GC runs      : 920
+  GC copies    : 34363
+  WAF          : 1.8773
+  Erase spread: min=2 max=5 sd=0.5220 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=115) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33535
+  Total writes : 72703
+  Total erases : 907
+  GC runs      : 907
+  GC copies    : 33535
+  WAF          : 1.8562
+  Erase spread: min=1 max=5 sd=0.8041 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 74268
+  Total writes : 113436
+  Total erases : 1544
+  GC runs      : 1544
+  GC copies    : 74268
+  WAF          : 2.8961
+  Erase spread: min=1 max=9 sd=1.8538 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33470
+  Total writes : 72638
+  Total erases : 906
+  GC runs      : 906
+  GC copies    : 33470
+  WAF          : 1.8545
+  Erase spread: min=3 max=5 sd=0.5139 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=116) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34483
+  Total writes : 73651
+  Total erases : 922
+  GC runs      : 922
+  GC copies    : 34483
+  WAF          : 1.8804
+  Erase spread: min=2 max=5 sd=0.7790 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 73207
+  Total writes : 112375
+  Total erases : 1527
+  GC runs      : 1527
+  GC copies    : 73207
+  WAF          : 2.8691
+  Erase spread: min=1 max=9 sd=1.7396 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34103
+  Total writes : 73271
+  Total erases : 916
+  GC runs      : 916
+  GC copies    : 34103
+  WAF          : 1.8707
+  Erase spread: min=2 max=5 sd=0.5170 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=117) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33594
+  Total writes : 72762
+  Total erases : 908
+  GC runs      : 908
+  GC copies    : 33594
+  WAF          : 1.8577
+  Erase spread: min=2 max=5 sd=0.7640 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 72442
+  Total writes : 111610
+  Total erases : 1515
+  GC runs      : 1515
+  GC copies    : 72442
+  WAF          : 2.8495
+  Erase spread: min=1 max=9 sd=1.6762 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33276
+  Total writes : 72444
+  Total erases : 903
+  GC runs      : 903
+  GC copies    : 33276
+  WAF          : 1.8496
+  Erase spread: min=2 max=4 sd=0.5070 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=118) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34560
+  Total writes : 73728
+  Total erases : 923
+  GC runs      : 923
+  GC copies    : 34560
+  WAF          : 1.8824
+  Erase spread: min=1 max=5 sd=0.7478 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 79036
+  Total writes : 118204
+  Total erases : 1618
+  GC runs      : 1618
+  GC copies    : 79036
+  WAF          : 3.0179
+  Erase spread: min=1 max=9 sd=1.8411 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 34034
+  Total writes : 73202
+  Total erases : 915
+  GC runs      : 915
+  GC copies    : 34034
+  WAF          : 1.8689
+  Erase spread: min=2 max=5 sd=0.5251 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=119) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33342
+  Total writes : 72510
+  Total erases : 904
+  GC runs      : 904
+  GC copies    : 33342
+  WAF          : 1.8513
+  Erase spread: min=2 max=5 sd=0.7174 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 72316
+  Total writes : 111484
+  Total erases : 1513
+  GC runs      : 1513
+  GC copies    : 72316
+  WAF          : 2.8463
+  Erase spread: min=1 max=8 sd=1.5423 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33081
+  Total writes : 72249
+  Total erases : 900
+  GC runs      : 900
+  GC copies    : 33081
+  WAF          : 1.8446
+  Erase spread: min=2 max=4 sd=0.5152 (all blocks)
+  Free blocks  : 27 / 256
+--- Baselines (seed=120) ---
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33912
+  Total writes : 73080
+  Total erases : 913
+  GC runs      : 913
+  GC copies    : 33912
+  WAF          : 1.8658
+  Erase spread: min=1 max=5 sd=0.7728 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 73519
+  Total writes : 112687
+  Total erases : 1532
+  GC runs      : 1532
+  GC copies    : 73519
+  WAF          : 2.8770
+  Erase spread: min=1 max=9 sd=1.7455 (all blocks)
+  Free blocks  : 27 / 256
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33598
+  Total writes : 72766
+  Total erases : 908
+  GC runs      : 908
+  GC copies    : 33598
+  WAF          : 1.8578
+  Erase spread: min=2 max=4 sd=0.5056 (all blocks)
+  Free blocks  : 27 / 256
+Saved: results/waf_curves.csv
+Saved: results/summary.csv
+
+=== Summary ===
+  greedy       seed=101 WAF=1.8445 GC_runs=900 erase_sd=0.7704 range=1..5
+  random       seed=101 WAF=2.8396 GC_runs=1509 erase_sd=1.8051 range=1..9
+  cost_benefit seed=101 WAF=1.8397 GC_runs=897 erase_sd=0.5303 range=2..5
+  greedy       seed=102 WAF=1.8952 GC_runs=931 erase_sd=0.7480 range=2..5
+  random       seed=102 WAF=2.9311 GC_runs=1565 erase_sd=1.8368 range=1..9
+  cost_benefit seed=102 WAF=1.8722 GC_runs=917 erase_sd=0.5239 range=2..5
+  greedy       seed=103 WAF=1.8643 GC_runs=912 erase_sd=0.7474 range=2..5
+  random       seed=103 WAF=2.8348 GC_runs=1506 erase_sd=1.5867 range=2..8
+  cost_benefit seed=103 WAF=1.8591 GC_runs=909 erase_sd=0.5279 range=2..5
+  greedy       seed=104 WAF=1.8740 GC_runs=918 erase_sd=0.7657 range=1..5
+  random       seed=104 WAF=2.9507 GC_runs=1577 erase_sd=1.7638 range=1..9
+  cost_benefit seed=104 WAF=1.8674 GC_runs=914 erase_sd=0.5330 range=2..5
+  greedy       seed=105 WAF=1.8805 GC_runs=922 erase_sd=0.7840 range=1..5
+  random       seed=105 WAF=2.9359 GC_runs=1568 erase_sd=1.6771 range=1..9
+  cost_benefit seed=105 WAF=1.8706 GC_runs=916 erase_sd=0.5170 range=3..5
+  greedy       seed=106 WAF=1.8396 GC_runs=897 erase_sd=0.7906 range=2..5
+  random       seed=106 WAF=2.8692 GC_runs=1527 erase_sd=1.7078 range=1..9
+  cost_benefit seed=106 WAF=1.8396 GC_runs=897 erase_sd=0.5154 range=2..4
+  greedy       seed=107 WAF=1.8574 GC_runs=908 erase_sd=0.7892 range=1..5
+  random       seed=107 WAF=2.9673 GC_runs=1587 erase_sd=1.7928 range=1..9
+  cost_benefit seed=107 WAF=1.8493 GC_runs=903 erase_sd=0.5070 range=2..4
+  greedy       seed=108 WAF=1.8593 GC_runs=909 erase_sd=0.7638 range=1..5
+  random       seed=108 WAF=2.8297 GC_runs=1503 erase_sd=1.5722 range=1..8
+  cost_benefit seed=108 WAF=1.8431 GC_runs=899 erase_sd=0.5228 range=2..5
+  greedy       seed=109 WAF=1.8592 GC_runs=909 erase_sd=0.8037 range=1..5
+  random       seed=109 WAF=2.8953 GC_runs=1543 erase_sd=1.6212 range=1..9
+  cost_benefit seed=109 WAF=1.8463 GC_runs=901 erase_sd=0.5150 range=2..5
+  greedy       seed=110 WAF=1.8576 GC_runs=908 erase_sd=0.7327 range=2..5
+  random       seed=110 WAF=2.8513 GC_runs=1516 erase_sd=1.7880 range=2..9
+  cost_benefit seed=110 WAF=1.8478 GC_runs=902 erase_sd=0.5149 range=2..5
+  greedy       seed=111 WAF=1.8790 GC_runs=921 erase_sd=0.7694 range=2..5
+  random       seed=111 WAF=2.8719 GC_runs=1529 erase_sd=1.6356 range=2..9
+  cost_benefit seed=111 WAF=1.8758 GC_runs=919 erase_sd=0.5151 range=3..5
+  greedy       seed=112 WAF=1.8723 GC_runs=917 erase_sd=0.7913 range=1..5
+  random       seed=112 WAF=2.8740 GC_runs=1530 erase_sd=1.7632 range=1..9
+  cost_benefit seed=112 WAF=1.8510 GC_runs=904 erase_sd=0.5144 range=2..5
+  greedy       seed=113 WAF=1.8643 GC_runs=912 erase_sd=0.7731 range=1..5
+  random       seed=113 WAF=2.8868 GC_runs=1538 erase_sd=1.8006 range=0..9
+  cost_benefit seed=113 WAF=1.8463 GC_runs=901 erase_sd=0.5074 range=2..4
+  greedy       seed=114 WAF=1.8921 GC_runs=929 erase_sd=0.7335 range=1..5
+  random       seed=114 WAF=2.9264 GC_runs=1562 erase_sd=1.7999 range=2..9
+  cost_benefit seed=114 WAF=1.8773 GC_runs=920 erase_sd=0.5220 range=2..5
+  greedy       seed=115 WAF=1.8562 GC_runs=907 erase_sd=0.8041 range=1..5
+  random       seed=115 WAF=2.8961 GC_runs=1544 erase_sd=1.8538 range=1..9
+  cost_benefit seed=115 WAF=1.8545 GC_runs=906 erase_sd=0.5139 range=3..5
+  greedy       seed=116 WAF=1.8804 GC_runs=922 erase_sd=0.7790 range=2..5
+  random       seed=116 WAF=2.8691 GC_runs=1527 erase_sd=1.7396 range=1..9
+  cost_benefit seed=116 WAF=1.8707 GC_runs=916 erase_sd=0.5170 range=2..5
+  greedy       seed=117 WAF=1.8577 GC_runs=908 erase_sd=0.7640 range=2..5
+  random       seed=117 WAF=2.8495 GC_runs=1515 erase_sd=1.6762 range=1..9
+  cost_benefit seed=117 WAF=1.8496 GC_runs=903 erase_sd=0.5070 range=2..4
+  greedy       seed=118 WAF=1.8824 GC_runs=923 erase_sd=0.7478 range=1..5
+  random       seed=118 WAF=3.0179 GC_runs=1618 erase_sd=1.8411 range=1..9
+  cost_benefit seed=118 WAF=1.8689 GC_runs=915 erase_sd=0.5251 range=2..5
+  greedy       seed=119 WAF=1.8513 GC_runs=904 erase_sd=0.7174 range=2..5
+  random       seed=119 WAF=2.8463 GC_runs=1513 erase_sd=1.5423 range=1..8
+  cost_benefit seed=119 WAF=1.8446 GC_runs=900 erase_sd=0.5152 range=2..4
+  greedy       seed=120 WAF=1.8658 GC_runs=913 erase_sd=0.7728 range=1..5
+  random       seed=120 WAF=2.8770 GC_runs=1532 erase_sd=1.7455 range=1..9
+  cost_benefit seed=120 WAF=1.8578 GC_runs=908 erase_sd=0.5056 range=2..4

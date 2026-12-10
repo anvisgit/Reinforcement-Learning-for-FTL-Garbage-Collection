@@ -19,6 +19,7 @@ typedef enum {
     GC_POLICY_GREEDY  = 0,   /* pick block with most invalid pages */
     GC_POLICY_RANDOM  = 1,   /* pick a random candidate            */
     GC_POLICY_RL      = 2,   /* PPO agent (implemented in Python)  */
+    GC_POLICY_COST_BENEFIT = 3, /* reclaim invalid pages weighted by age */
 } GCPolicy;
 
 /* ──────────────── FTL context ──────────────────── */
@@ -39,6 +40,7 @@ typedef struct {
     double      waf_history[16];
     uint32_t    waf_idx;
     double      last_gc_reward;   /* dense reward for most recent GC decision */
+    double      wear_lambda;      /* penalty for increasing erase-count spread */
 
     /* callback: RL agent picks victim block (set to NULL for built-ins) */
     uint32_t (*rl_pick_victim)(void *ctx, uint32_t *candidates,

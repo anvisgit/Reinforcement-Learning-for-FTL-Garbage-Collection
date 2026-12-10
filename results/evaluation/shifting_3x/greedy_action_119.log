@@ -1,0 +1,25 @@
+Connected. Running inference episode against full benchmark workload...
+Inference complete: steps=904 cumulative_reward=-521.0405 greedy_match=1.000 chosen_invalid=0.424
+
+=== FTL-RL Benchmark ===
+LBA_COUNT=13056  N_WRITES=39168  WORKLOAD=shifting_hot
+
+--- RL (PPO) GC ---
+Waiting for Python agent to connect on 127.0.0.1:5555...
+Agent connected. Starting RL benchmark.
+=== FTL Stats ===
+  Host writes  : 39168
+  GC  writes   : 33342
+  Total writes : 72510
+  Total erases : 904
+  GC runs      : 904
+  GC copies    : 33342
+  WAF          : 1.8513
+  Erase spread: min=2 max=5 sd=0.7174 (all blocks)
+  Free blocks  : 27 / 256
+
+Saved: results/waf_curves.csv
+Saved: results/summary.csv
+
+=== Summary ===
+  ppo          seed=119 WAF=1.8513 GC_runs=904 erase_sd=0.7174 range=2..5

@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import time
+import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 from ipc_client import connect
 from ppo_agent import PPOPolicy, PPOTrainer, RolloutBuffer
@@ -23,22 +24,30 @@ BIN = next((p for p in BIN_CANDIDATES if os.path.exists(p)), BIN_CANDIDATES[0])
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--episodes", type=int, default=100)
-    ap.add_argument("--n-writes", type=int, default=20000,
-                    help="host writes per training episode; must be long enough to trigger GC")
+    ap.add_argument("--n-writes", type=int, default=39168,
+                    help="host writes per training episode; match the evaluation workload")
     ap.add_argument("--save", type=str, default="model.pt")
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--workload", choices=["hotcold", "shifting_hot", "random", "sequential"],
+                    default="shifting_hot")
+    ap.add_argument("--entropy-coef", type=float, default=0.001)
+    ap.add_argument("--wear-lambda", type=float, default=0.0)
     ap.add_argument("--log", type=str, default="results/training_log.csv")
     args = ap.parse_args()
 
     os.makedirs(os.path.dirname(args.log) or ".", exist_ok=True)
     log_f = open(args.log, "w")
-    log_f.write("episode,seed,reward,steps,final_waf,greedy_match,avg_candidates,policy_loss,value_loss,entropy,time_s\n")
+    log_f.write("episode,seed,reward,steps,final_waf,greedy_match,chosen_invalid,avg_candidates,policy_loss,value_loss,entropy,time_s\n")
 
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
     policy  = PPOPolicy()
-    trainer = PPOTrainer(policy)
+    trainer = PPOTrainer(policy, ent_coef=args.entropy_coef)
 
     env = os.environ.copy()
     env["FTL_N_WRITES"] = str(args.n_writes)
+    env["FTL_WORKLOAD"] = args.workload
+    env["FTL_WEAR_LAMBDA"] = str(args.wear_lambda)
     env["FTL_SKIP_BASELINES"] = "1"
 
     for ep in range(args.episodes):
@@ -57,7 +66,8 @@ def main():
             proc.kill()
             continue
 
-        buf, ep_reward, steps, greedy_match = run_episode(policy, frame, collect=True)
+        buf, ep_reward, steps, greedy_match, chosen_invalid = run_episode(
+            policy, frame, collect=True)
         frame.close()
 
         stdout, _ = proc.communicate(timeout=10)
@@ -86,9 +96,10 @@ def main():
               f"p_loss={stats['policy_loss']:.4f}  "
               f"v_loss={stats['value_loss']:.4f}  "
               f"ent={stats['entropy']:.4f}  greedy={greedy_match:.3f}  "
+              f"chosen_invalid={chosen_invalid:.3f}  "
               f"avg_cand={stats.get('avg_cand',0):.1f}  ({dt:.1f}s)")
 
-        log_f.write(f"{ep+1},{episode_seed},{ep_reward},{steps},{final_waf if final_waf else ''},{greedy_match},{stats.get('avg_cand', 0)},"
+        log_f.write(f"{ep+1},{episode_seed},{ep_reward},{steps},{final_waf if final_waf else ''},{greedy_match},{chosen_invalid},{stats.get('avg_cand', 0)},"
                     f"{stats['policy_loss']},{stats['value_loss']},"
                     f"{stats['entropy']},{dt}\n")
         log_f.flush()

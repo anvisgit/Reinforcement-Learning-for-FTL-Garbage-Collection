@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <math.h>
 
 /* ─── internal helpers ─────────────────────────── */
 
@@ -124,6 +125,30 @@ static uint32_t gc_greedy(FTL *ftl, uint32_t *cand, uint32_t n) {
     return best;
 }
 
+static float block_age_norm(FTL *ftl, NANDBlock *blk) {
+    uint64_t oldest = UINT64_MAX;
+    for (uint32_t p = 0; p < PAGES_PER_BLOCK; p++)
+        if (blk->pages[p].state == PAGE_VALID &&
+            blk->pages[p].write_seq < oldest)
+            oldest = blk->pages[p].write_seq;
+    if (oldest == UINT64_MAX) return 0.0f;
+    return (float)(ftl->nand->write_seq - oldest) /
+           (float)(ftl->nand->write_seq + 1);
+}
+
+static uint32_t gc_cost_benefit(FTL *ftl, uint32_t *cand, uint32_t n) {
+    uint32_t best = cand[0];
+    double best_score = -1.0;
+    for (uint32_t i = 0; i < n; i++) {
+        NANDBlock *blk = &ftl->nand->blocks[cand[i]];
+        double invalid = (double)blk->invalid_pages / PAGES_PER_BLOCK;
+        double valid = (double)blk->valid_pages / PAGES_PER_BLOCK;
+        double score = invalid * block_age_norm(ftl, blk) / (valid + 0.01);
+        if (score > best_score) { best_score = score; best = cand[i]; }
+    }
+    return best;
+}
+
 static uint64_t gc_next_random(FTL *ftl) {
     uint64_t x = ftl->rng_state;
     x ^= x >> 12;
@@ -135,6 +160,20 @@ static uint64_t gc_next_random(FTL *ftl) {
 
 static uint32_t gc_random(FTL *ftl, uint32_t *cand, uint32_t n) {
     return cand[gc_next_random(ftl) % n];
+}
+
+static double erase_count_sd(NANDDevice *nand, uint32_t increment_block) {
+    double mean = 0.0;
+    for (uint32_t b = 0; b < NUM_BLOCKS; b++)
+        mean += (double)nand->blocks[b].pe_count + (b == increment_block ? 1.0 : 0.0);
+    mean /= NUM_BLOCKS;
+    double sum_sq = 0.0;
+    for (uint32_t b = 0; b < NUM_BLOCKS; b++) {
+        double pe = (double)nand->blocks[b].pe_count + (b == increment_block ? 1.0 : 0.0);
+        double delta = pe - mean;
+        sum_sq += delta * delta;
+    }
+    return sqrt(sum_sq / NUM_BLOCKS);
 }
 
 /* ─── state vector (for RL) ─────────────────────
@@ -203,6 +242,8 @@ int ftl_gc(FTL *ftl) {
         victim = gc_greedy(ftl, cand, n);
     } else if (ftl->gc_policy == GC_POLICY_RANDOM) {
         victim = gc_random(ftl, cand, n);
+    } else if (ftl->gc_policy == GC_POLICY_COST_BENEFIT) {
+        victim = gc_cost_benefit(ftl, cand, n);
     } else {
         /* RL policy: delegate to callback if set, else fall back to greedy */
         if (ftl->rl_pick_victim) {
@@ -235,14 +276,13 @@ int ftl_gc(FTL *ftl) {
             free_slots += PAGES_PER_BLOCK;
     if (vblk->valid_pages > free_slots) return -1;
 
-    /* dense reward for the RL path: reward is the fraction of invalid
-       pages in the chosen victim block (1.0 = perfect, all garbage;
-       0.0 = wasteful, all valid data had to be copied). This is
-       action-dependent and computed *after* the victim is known, unlike
-       a lagging global WAF delta. */
+    /* Minimize copied pages; optionally penalize a choice that increases
+       the standard deviation of erase counts across all blocks. */
     if (ftl->gc_policy == GC_POLICY_RL && ftl->rl_pick_victim) {
-        double inv_ratio = (double)vblk->invalid_pages / PAGES_PER_BLOCK;
-        ftl->last_gc_reward = inv_ratio; /* consumed by caller on next IPC round */
+        double copy_cost = (double)vblk->valid_pages / PAGES_PER_BLOCK;
+        double wear_delta = erase_count_sd(ftl->nand, victim) -
+                            erase_count_sd(ftl->nand, UINT32_MAX);
+        ftl->last_gc_reward = -copy_cost - ftl->wear_lambda * wear_delta;
     }
 
     /* relocate valid pages */
@@ -289,6 +329,21 @@ void ftl_print_stats(FTL *ftl) {
     printf("  GC runs      : %lu\n",  (unsigned long)ftl->total_gc_runs);
     printf("  GC copies    : %lu\n",  (unsigned long)ftl->total_gc_copies);
     printf("  WAF          : %.4f\n", ftl_waf(ftl));
+    double mean_pe = 0.0, sum_sq = 0.0;
+    uint32_t min_pe = UINT32_MAX, max_pe = 0;
+    for (uint32_t b = 0; b < NUM_BLOCKS; b++) {
+        uint32_t pe = d->blocks[b].pe_count;
+        mean_pe += pe;
+        if (pe < min_pe) min_pe = pe;
+        if (pe > max_pe) max_pe = pe;
+    }
+    mean_pe /= NUM_BLOCKS;
+    for (uint32_t b = 0; b < NUM_BLOCKS; b++) {
+        double delta = d->blocks[b].pe_count - mean_pe;
+        sum_sq += delta * delta;
+    }
+    printf("  Erase spread: min=%u max=%u sd=%.4f (all blocks)\n",
+           min_pe, max_pe, sqrt(sum_sq / NUM_BLOCKS));
     uint32_t free_b = 0, used_b = 0;
     for (uint32_t b = 0; b < NUM_BLOCKS; b++)
         (d->blocks[b].state == BLOCK_FREE) ? free_b++ : used_b++;

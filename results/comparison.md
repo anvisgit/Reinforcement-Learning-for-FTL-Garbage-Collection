@@ -1,11 +1,22 @@
-# Seeded benchmark and PPO evaluation
+# Held-out workload and fullness study
 
-Greedy and random used five paired workload seeds (1–5), each with 39,168 host writes. PPO used the same seeds and full workload after 100 training episodes of 20,000 writes each. PPO evaluation was deterministic (argmax). Values are mean WAF ± sample standard deviation across seeds.
+Training used 100 shifting-hot episodes, 39,168 writes per episode, seeds 1–100, entropy coefficient 0.001, and wear lambda 0.1. Evaluation seeds do not overlap training. The 3× comparison uses held-out seeds 101–120; the 1× and 2× spot checks use seeds 121–130. WAF entries are mean ± sample SD; erase SD is the mean population SD of per-block erase counts across all 256 blocks.
 
-| Policy | Mean WAF | Sample SD |
-| --- | ---: | ---: |
-| greedy | 1.1851 | 0.0020 |
-| random | 1.5377 | 0.0279 |
-| ppo | 1.2373 | 0.0043 |
+| Fullness | Policy | Seeds | WAF mean ± SD | Mean erase SD | Paired Δ WAF vs greedy |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1x | greedy | 5 | 1.000000 ± 0.000000 | 0.000000 | 0.000000 |
+| 1x | random | 5 | 1.000000 ± 0.000000 | 0.000000 | 0.000000 |
+| 1x | cost_benefit | 5 | 1.000000 ± 0.000000 | 0.000000 | 0.000000 |
+| 1x | ppo | 5 | 1.000000 ± 0.000000 | 0.000000 | 0.000000 |
+| 2x | greedy | 5 | 1.354442 ± 0.005246 | 0.581605 | 0.000000 |
+| 2x | random | 5 | 1.898629 ± 0.036453 | 1.146270 | 0.544187 |
+| 2x | cost_benefit | 5 | 1.362776 ± 0.005367 | 0.486438 | 0.008333 |
+| 2x | ppo | 5 | 1.353454 ± 0.006310 | 0.547704 | -0.000988 |
+| 3x | greedy | 20 | 1.866658 ± 0.014991 | 0.767389 | 0.000000 |
+| 3x | random | 20 | 2.891005 ± 0.049780 | 1.727455 | 1.024348 |
+| 3x | cost_benefit | 20 | 1.856583 ± 0.012654 | 0.517501 | -0.010074 |
+| 3x | ppo | 20 | 1.855567 ± 0.014093 | 0.686244 | -0.011091 |
 
-PPO was 4.4% above greedy WAF and 19.5% below random WAF. The training log averaged 98.7 GC decisions, reward 83.9080, entropy 3.4656 (maximum for 32 actions is 3.4657), and greedy-match fraction 0.031 per episode. The policy improved over random but did not learn to match greedy; the near-maximum entropy and low greedy-match rate indicate the PPO policy remained diffuse after this budget.
+Candidate-zero sanity check: maximum absolute WAF difference from C greedy was 0.00000000. At 1× fullness there were no GC decisions, so those WAF values are only a no-GC control.
+
+Training diagnostics averaged 915.3 GC decisions per episode, greedy-match 0.039, and entropy 3.4540.

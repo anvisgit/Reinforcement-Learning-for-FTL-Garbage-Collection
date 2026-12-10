@@ -1,0 +1,26 @@
+Loaded trained policy from results\ppo_model.pt
+Connected. Running inference episode against full benchmark workload...
+Inference complete: steps=327 cumulative_reward=-147.9925 greedy_match=0.376 chosen_invalid=0.548
+
+=== FTL-RL Benchmark ===
+LBA_COUNT=13056  N_WRITES=26112  WORKLOAD=shifting_hot
+
+--- RL (PPO) GC ---
+Waiting for Python agent to connect on 127.0.0.1:5555...
+Agent connected. Starting RL benchmark.
+=== FTL Stats ===
+  Host writes  : 26112
+  GC  writes   : 9468
+  Total writes : 35580
+  Total erases : 327
+  GC runs      : 327
+  GC copies    : 9468
+  WAF          : 1.3626
+  Erase spread: min=0 max=2 sd=0.5495 (all blocks)
+  Free blocks  : 27 / 256
+
+Saved: results/waf_curves.csv
+Saved: results/summary.csv
+
+=== Summary ===
+  ppo          seed=130 WAF=1.3626 GC_runs=327 erase_sd=0.5495 range=0..2

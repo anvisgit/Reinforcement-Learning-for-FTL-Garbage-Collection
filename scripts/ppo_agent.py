@@ -113,7 +113,7 @@ def compute_gae(rewards, values, dones, gamma=0.99, lam=0.95):
 
 class PPOTrainer:
     def __init__(self, policy, lr=3e-4, clip_eps=0.2, vf_coef=0.5,
-                 ent_coef=0.01, epochs=4, minibatch=64):
+                 ent_coef=0.001, epochs=4, minibatch=64):
         self.policy   = policy
         self.optim    = torch.optim.Adam(policy.parameters(), lr=lr)
         self.clip_eps = clip_eps
