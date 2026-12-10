@@ -18,7 +18,7 @@ The baseline run evaluates greedy and random selection on the same five seeded w
 The training loop starts one simulator process per episode, increases the seed each episode, performs one PPO update from that episode's transitions, and saves checkpoints. It defaults to 100 episodes:
 
 ```bash
-python scripts/train_loop.py --episodes 100 --n-writes 6000 --save results/ppo_model.pt
+python scripts/train_loop.py --episodes 100 --n-writes 20000 --save results/ppo_model.pt
 ```
 
 Training logs reward, WAF, entropy, candidate count, and the fraction of actions matching greedy in `results/training_log.csv`.
@@ -41,4 +41,4 @@ Evaluation takes the highest-logit action. Training samples from the policy dist
 
 ## Results
 
-The checked-in CSVs are generated artifacts and may reflect an earlier code version. Regenerate them with the seeded baseline command before comparing results. PPO results depend on the checkpoint, episode budget, and evaluation seed; report the seed and training settings with any comparison.
+The checked-in CSVs contain the patched five-seed baseline and deterministic PPO evaluation. On the bundled run, greedy averaged WAF 1.1851 (SD 0.0020), random 1.5377 (SD 0.0279), and PPO 1.2373 (SD 0.0043). PPO improved on random but remained 4.4% above greedy after 100 training episodes. Details and training settings are in [`results/comparison.md`](results/comparison.md); per-seed rows are in `results/summary.csv` and `results/waf_curves.csv`.

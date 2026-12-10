@@ -23,8 +23,8 @@ BIN = next((p for p in BIN_CANDIDATES if os.path.exists(p)), BIN_CANDIDATES[0])
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--episodes", type=int, default=100)
-    ap.add_argument("--n-writes", type=int, default=6000,
-                    help="host writes per training episode (kept small for speed)")
+    ap.add_argument("--n-writes", type=int, default=20000,
+                    help="host writes per training episode; must be long enough to trigger GC")
     ap.add_argument("--save", type=str, default="model.pt")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--log", type=str, default="results/training_log.csv")
