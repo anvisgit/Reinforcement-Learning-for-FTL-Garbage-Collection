@@ -1,0 +1,1 @@
+`summary.csv` and `waf_curves.csv` contain the refreshed five-seed greedy/random baselines and deterministic PPO evaluations. `comparison.md` records the settings and mean/spread; `training_log.csv` records all 100 PPO episodes; `ppo_model.pt` is the checkpoint used for the evaluation. Run `./ftl_bench --seeds 5 --seed 1` to regenerate the baseline results.

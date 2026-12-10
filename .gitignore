@@ -1,0 +1,7 @@
+ftl_bench
+ftl_bench.exe
+*.o
+*.obj
+__pycache__/
+.zig-cache/
+.zig-tmp/
