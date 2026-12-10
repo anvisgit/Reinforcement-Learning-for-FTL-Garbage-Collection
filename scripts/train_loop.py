@@ -22,16 +22,17 @@ BIN = next((p for p in BIN_CANDIDATES if os.path.exists(p)), BIN_CANDIDATES[0])
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--episodes", type=int, default=30)
+    ap.add_argument("--episodes", type=int, default=100)
     ap.add_argument("--n-writes", type=int, default=6000,
                     help="host writes per training episode (kept small for speed)")
     ap.add_argument("--save", type=str, default="model.pt")
+    ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--log", type=str, default="results/training_log.csv")
     args = ap.parse_args()
 
     os.makedirs(os.path.dirname(args.log) or ".", exist_ok=True)
     log_f = open(args.log, "w")
-    log_f.write("episode,reward,steps,final_waf,policy_loss,value_loss,entropy,time_s\n")
+    log_f.write("episode,seed,reward,steps,final_waf,greedy_match,avg_candidates,policy_loss,value_loss,entropy,time_s\n")
 
     policy  = PPOPolicy()
     trainer = PPOTrainer(policy)
@@ -42,10 +43,12 @@ def main():
 
     for ep in range(args.episodes):
         t0 = time.time()
-        proc = subprocess.Popen([BIN, "--rl"], cwd=ROOT, env=env,
+        episode_seed = args.seed + ep
+        env["FTL_SEED"] = str(episode_seed)
+        proc = subprocess.Popen([BIN, "--rl", "--seed", str(episode_seed)], cwd=ROOT, env=env,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True)
-        time.sleep(0.3)  # let C side open shared memory
+        time.sleep(0.3)  # let C side open the TCP listener
 
         try:
             frame = connect(retries=50, delay=0.05)
@@ -54,7 +57,7 @@ def main():
             proc.kill()
             continue
 
-        buf, ep_reward, steps = run_episode(policy, frame, collect=True)
+        buf, ep_reward, steps, greedy_match = run_episode(policy, frame, collect=True)
         frame.close()
 
         stdout, _ = proc.communicate(timeout=10)
@@ -82,9 +85,10 @@ def main():
               f"reward={ep_reward:8.4f}  WAF={waf_str}  "
               f"p_loss={stats['policy_loss']:.4f}  "
               f"v_loss={stats['value_loss']:.4f}  "
-              f"ent={stats['entropy']:.4f}  avg_cand={stats.get('avg_cand',0):.1f}  ({dt:.1f}s)")
+              f"ent={stats['entropy']:.4f}  greedy={greedy_match:.3f}  "
+              f"avg_cand={stats.get('avg_cand',0):.1f}  ({dt:.1f}s)")
 
-        log_f.write(f"{ep+1},{ep_reward},{steps},{final_waf if final_waf else ''},"
+        log_f.write(f"{ep+1},{episode_seed},{ep_reward},{steps},{final_waf if final_waf else ''},{greedy_match},{stats.get('avg_cand', 0)},"
                     f"{stats['policy_loss']},{stats['value_loss']},"
                     f"{stats['entropy']},{dt}\n")
         log_f.flush()

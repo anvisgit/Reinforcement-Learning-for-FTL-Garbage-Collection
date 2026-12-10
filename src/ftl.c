@@ -3,7 +3,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
-#include <time.h>
 
 /* ─── internal helpers ─────────────────────────── */
 
@@ -32,12 +31,12 @@ static int advance_write_frontier(FTL *ftl) {
 }
 
 /* ─── creation / destruction ───────────────────── */
-FTL *ftl_create(NANDDevice *nand, GCPolicy policy) {
-    srand((unsigned)time(NULL));
+FTL *ftl_create(NANDDevice *nand, GCPolicy policy, uint64_t seed) {
     FTL *ftl = calloc(1, sizeof(FTL));
     if (!ftl) return NULL;
     ftl->nand      = nand;
     ftl->gc_policy = policy;
+    ftl->rng_state = seed ? seed : UINT64_C(0x9e3779b97f4a7c15);
     for (uint32_t i = 0; i < LBA_COUNT; i++)
         ftl->map[i].block = 0xFFFFFFFF; /* unmapped */
 
@@ -110,7 +109,7 @@ static uint32_t collect_candidates(FTL *ftl, uint32_t *cand, uint32_t max) {
         if (blk->state == BLOCK_FREE) continue;
         /* must have at least one invalid page to be worth erasing,
            and must not be the currently-filling write frontier */
-        if (blk->invalid_pages == 0) continue;
+        if (blk->invalid_pages == 0 || blk->pe_count >= MAX_PE_CYCLES) continue;
         cand[n++] = b;
     }
     return n;
@@ -125,13 +124,22 @@ static uint32_t gc_greedy(FTL *ftl, uint32_t *cand, uint32_t n) {
     return best;
 }
 
-static uint32_t gc_random(uint32_t *cand, uint32_t n) {
-    return cand[rand() % n];
+static uint64_t gc_next_random(FTL *ftl) {
+    uint64_t x = ftl->rng_state;
+    x ^= x >> 12;
+    x ^= x << 25;
+    x ^= x >> 27;
+    ftl->rng_state = x;
+    return x * UINT64_C(2685821657736338717);
+}
+
+static uint32_t gc_random(FTL *ftl, uint32_t *cand, uint32_t n) {
+    return cand[gc_next_random(ftl) % n];
 }
 
 /* ─── state vector (for RL) ─────────────────────
    Features per candidate block (up to 32 candidates, 5 features each):
-   [invalid_ratio, pe_count_norm, valid_ratio, free_ratio, age_norm]
+   [invalid_ratio, valid_ratio, free_ratio, pe_count_norm, age_norm]
    Plus global features: [waf, util, free_ratio_global, gc_pressure]
    Total ≤ 32*5 + 4 = 164 features; we trim to actual n_cand.
 */
@@ -139,6 +147,15 @@ int ftl_state_vector(FTL *ftl, float *features, int max_features,
                      uint32_t *cand_blocks, uint32_t *n_cand) {
     uint32_t cand[NUM_BLOCKS];
     uint32_t n = collect_candidates(ftl, cand, NUM_BLOCKS);
+    /* Keep the greedy action available while preserving some alternatives. */
+    for (uint32_t i = 0; i < n; i++) {
+        for (uint32_t j = i + 1; j < n; j++) {
+            if (ftl->nand->blocks[cand[j]].invalid_pages >
+                ftl->nand->blocks[cand[i]].invalid_pages) {
+                uint32_t tmp = cand[i]; cand[i] = cand[j]; cand[j] = tmp;
+            }
+        }
+    }
     if (n > 32) n = 32;
     *n_cand = n;
     memcpy(cand_blocks, cand, n * sizeof(uint32_t));
@@ -185,7 +202,7 @@ int ftl_gc(FTL *ftl) {
     if (ftl->gc_policy == GC_POLICY_GREEDY) {
         victim = gc_greedy(ftl, cand, n);
     } else if (ftl->gc_policy == GC_POLICY_RANDOM) {
-        victim = gc_random(cand, n);
+        victim = gc_random(ftl, cand, n);
     } else {
         /* RL policy: delegate to callback if set, else fall back to greedy */
         if (ftl->rl_pick_victim) {
@@ -199,7 +216,24 @@ int ftl_gc(FTL *ftl) {
         }
     }
 
+    bool is_candidate = false;
+    for (uint32_t i = 0; i < n; i++) if (cand[i] == victim) is_candidate = true;
+    if (!is_candidate) {
+        fprintf(stderr, "GC policy returned invalid victim %u; using greedy\n", victim);
+        victim = gc_greedy(ftl, cand, n);
+    }
+
     NANDBlock *vblk = &ftl->nand->blocks[victim];
+
+    /* Refuse before moving any pages if relocation cannot fit. This keeps
+       counters and mappings intact on a GC-capacity failure. */
+    uint32_t free_slots = ftl->active_page < PAGES_PER_BLOCK
+        ? PAGES_PER_BLOCK - ftl->active_page : 0;
+    for (uint32_t b = 0; b < NUM_BLOCKS; b++)
+        if (ftl->nand->blocks[b].state == BLOCK_FREE &&
+            ftl->nand->blocks[b].pe_count < MAX_PE_CYCLES)
+            free_slots += PAGES_PER_BLOCK;
+    if (vblk->valid_pages > free_slots) return -1;
 
     /* dense reward for the RL path: reward is the fraction of invalid
        pages in the chosen victim block (1.0 = perfect, all garbage;

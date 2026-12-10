@@ -1,56 +1,44 @@
 # Reinforcement Learning for FTL Garbage Collection
 
-This project implements a flash translation layer (FTL) garbage-collection simulator and compares baseline greedy and random victim-selection policies against a reinforcement-learning-based policy. It is designed to benchmark write amplification factor (WAF) and garbage-collection behavior under different workloads, with support for a Python-based PPO agent over an IPC bridge.
+This project compares greedy, random, and PPO victim selection in a page-mapped flash translation layer simulator. The C benchmark communicates with the Python agent over a fixed-size TCP frame on loopback port 5555.
 
-## How to run
+## Build and compare baselines
 
-### Prerequisites
-- A C compiler such as GCC or clang
-- Python 3 with the required packages if you want to run the RL agent
-
-### Build the benchmark
-From the project root, run:
+Requirements: GCC or Clang, Make, Python 3, NumPy, and PyTorch.
 
 ```bash
 make
+./ftl_bench --seeds 5 --seed 1
 ```
 
-### Run the baseline benchmark
-```bash
-./ftl_bench
-```
+The baseline run evaluates greedy and random selection on the same five seeded workloads. `results/summary.csv` contains each seed and the mean and sample standard deviation of WAF for each policy. `results/waf_curves.csv` contains per-seed WAF curves. Use `--seed N` to choose the first seed and `--seeds N` to choose the number of paired runs (1–50).
 
-### Run the RL-enabled benchmark
-```bash
-./ftl_bench --rl
-```
+## Train PPO
 
-### Run the Python RL agent
-In a separate terminal:
+The training loop starts one simulator process per episode, increases the seed each episode, performs one PPO update from that episode's transitions, and saves checkpoints. It defaults to 100 episodes:
 
 ```bash
-python scripts/train_ppo.py
+python scripts/train_loop.py --episodes 100 --n-writes 6000 --save results/ppo_model.pt
 ```
 
-### Optional training loop
+Training logs reward, WAF, entropy, candidate count, and the fraction of actions matching greedy in `results/training_log.csv`.
+
+## Evaluate a trained policy
+
+In terminal 1, start the RL simulator with the evaluation seed:
+
 ```bash
-python scripts/train_loop.py --episodes 3 --n-writes 6000
+./ftl_bench --rl --seed 1
 ```
+
+In terminal 2, connect the trained model in deterministic inference mode:
+
+```bash
+python scripts/eval_ppo.py results/ppo_model.pt
+```
+
+Evaluation takes the highest-logit action. Training samples from the policy distribution. PPO maximizes the selected victim's invalid-page fraction, a dense signal correlated with lower relocation cost.
 
 ## Results
 
-### Actual Results (with Python PPO Agent connected via socket-based IPC)
-
-- Greedy GC: WAF = 1.1842, GC_runs = 496
-- Random GC: WAF = 1.5318, GC_runs = 709
-- RL/PPO: WAF = 15.1029, GC_runs = 9014
-
-The RL policy is currently under-performing compared to the baselines. Further training iterations and hyperparameter tuning are recommended to improve the agent's performance.
-
-### Fallback Results (Windows-compatible build without live agent connection)
-
-- Greedy GC: WAF ≈ 1.18
-- Random GC: WAF ≈ 1.54
-- RL/PPO fallback: WAF ≈ 23.67
-
-These fallback results demonstrate the importance of a live agent connection for meaningful RL performance.
+The checked-in CSVs are generated artifacts and may reflect an earlier code version. Regenerate them with the seeded baseline command before comparing results. PPO results depend on the checkpoint, episode budget, and evaluation seed; report the seed and training settings with any comparison.

@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <math.h>
 #include <stdint.h>
 #include <errno.h>
@@ -14,23 +13,31 @@
 #define mkdir(path) _mkdir(path)
 #else
 #include <sys/stat.h>
+#define mkdir(path) mkdir(path, 0755)
 #endif
 
 /* ─── workload generator ────────────────────────── */
 typedef enum { WL_SEQ, WL_RANDOM, WL_HOTCOLD } WorkloadType;
 
-static void gen_lba(WorkloadType wl, uint32_t step,
+static uint64_t next_random(uint64_t *state) {
+    uint64_t x = *state;
+    x ^= x >> 12; x ^= x << 25; x ^= x >> 27;
+    *state = x;
+    return x * UINT64_C(2685821657736338717);
+}
+
+static void gen_lba(WorkloadType wl, uint32_t step, uint64_t *rng_state,
                     uint32_t *lba_out, uint8_t *buf_out) {
     uint32_t lba;
     if (wl == WL_SEQ) {
         lba = step % LBA_COUNT;
     } else if (wl == WL_RANDOM) {
-        lba = rand() % LBA_COUNT;
+        lba = (uint32_t)(next_random(rng_state) % LBA_COUNT);
     } else { /* hot-cold: 20% of addresses get 80% of writes */
-        if ((rand() % 100) < 80)
-            lba = rand() % (LBA_COUNT / 5);
+        if ((next_random(rng_state) % 100) < 80)
+            lba = (uint32_t)(next_random(rng_state) % (LBA_COUNT / 5));
         else
-            lba = LBA_COUNT / 5 + rand() % (LBA_COUNT * 4 / 5);
+            lba = LBA_COUNT / 5 + (uint32_t)(next_random(rng_state) % (LBA_COUNT * 4 / 5));
     }
     *lba_out = lba;
     /* fill page data with identifiable pattern */
@@ -64,7 +71,7 @@ static uint32_t rl_pick_via_ipc(void *ctx, uint32_t *cand, uint32_t n_cand,
     if (n_feat > IPC_MAX_FEAT) n_feat = IPC_MAX_FEAT;
 
     return ipc_call_agent(features, n_feat < 4 ? 4 : n_feat,
-                          cand, n_cand, reward, 0);
+                          cand, n_cand, reward);
 }
 
 /* ─── run one benchmark ─────────────────────────── */
@@ -74,17 +81,20 @@ typedef struct {
     double   final_waf;
     uint64_t total_gc_runs;
     uint64_t total_gc_copies;
+    uint64_t seed;
     char     name[32];
 } BenchResult;
 
 static BenchResult run_bench(GCPolicy policy, WorkloadType wl,
-                              uint32_t n_writes, const char *name,
+                                  uint32_t n_writes, const char *name, uint64_t seed,
                               bool use_ipc) {
     BenchResult res = {0};
     strncpy(res.name, name, 31);
+    res.seed = seed;
 
     NANDDevice *nand = nand_create();
-    FTL        *ftl  = ftl_create(nand, policy);
+    FTL        *ftl  = ftl_create(nand, policy, seed ^ UINT64_C(0xd1b54a32d192ed03));
+    uint64_t workload_rng = seed ? seed : 1;
 
     FTL *ftl_ptr = ftl;
     if (use_ipc) {
@@ -98,7 +108,7 @@ static BenchResult run_bench(GCPolicy policy, WorkloadType wl,
 
     for (uint32_t i = 0; i < n_writes; i++) {
         uint32_t lba;
-        gen_lba(wl, i, &lba, buf);
+        gen_lba(wl, i, &workload_rng, &lba, buf);
         ftl_write(ftl, lba, buf);
 
         if (use_ipc && ftl->total_gc_runs > max_gc_runs) {
@@ -120,9 +130,7 @@ static BenchResult run_bench(GCPolicy policy, WorkloadType wl,
 
     if (use_ipc) {
         /* signal done */
-        float dummy[4] = {0};
-        uint32_t dc = 0;
-        ipc_call_agent(dummy, 4, &dc, 1, 0.0, 1);
+        ipc_send_done(ftl->last_gc_reward);
     }
 
     ftl_print_stats(ftl);
@@ -135,11 +143,12 @@ static BenchResult run_bench(GCPolicy policy, WorkloadType wl,
 static void save_csv(BenchResult *results, int n, const char *path) {
     FILE *f = fopen(path, "w");
     if (!f) { perror("fopen"); return; }
-    fprintf(f, "policy,host_writes,waf,gc_runs\n");
+    fprintf(f, "policy,seed,host_writes,waf,gc_runs\n");
     for (int r = 0; r < n; r++) {
         for (uint32_t i = 0; i < results[r].n_records; i++) {
-            fprintf(f, "%s,%lu,%.6f,%lu\n",
+            fprintf(f, "%s,%lu,%lu,%.6f,%lu\n",
                 results[r].name,
+                (unsigned long)results[r].seed,
                 (unsigned long)results[r].records[i].host_writes,
                 results[r].records[i].waf,
                 (unsigned long)results[r].records[i].gc_runs);
@@ -152,13 +161,30 @@ static void save_csv(BenchResult *results, int n, const char *path) {
 static void save_summary(BenchResult *results, int n, const char *path) {
     FILE *f = fopen(path, "w");
     if (!f) return;
-    fprintf(f, "policy,final_waf,total_gc_runs,total_gc_copies\n");
+    fprintf(f, "policy,seed,final_waf,total_gc_runs,total_gc_copies\n");
     for (int r = 0; r < n; r++) {
-        fprintf(f, "%s,%.6f,%lu,%lu\n",
+        fprintf(f, "%s,%lu,%.6f,%lu,%lu\n",
             results[r].name,
+            (unsigned long)results[r].seed,
             results[r].final_waf,
             (unsigned long)results[r].total_gc_runs,
             (unsigned long)results[r].total_gc_copies);
+    }
+    const char *policies[] = {"greedy", "random", "ppo"};
+    for (size_t p = 0; p < sizeof(policies) / sizeof(policies[0]); p++) {
+        double sum = 0.0, sum_sq = 0.0;
+        uint64_t count = 0;
+        for (int r = 0; r < n; r++) if (strcmp(results[r].name, policies[p]) == 0) {
+            sum += results[r].final_waf;
+            sum_sq += results[r].final_waf * results[r].final_waf;
+            count++;
+        }
+        if (count > 1) {
+            double mean = sum / count;
+            double variance = (sum_sq - sum * mean) / (count - 1);
+            fprintf(f, "%s_mean,all,%.6f,0,0\n", policies[p], mean);
+            fprintf(f, "%s_stddev,all,%.6f,0,0\n", policies[p], sqrt(variance > 0.0 ? variance : 0.0));
+        }
     }
     fclose(f);
     printf("Saved: %s\n", path);
@@ -167,8 +193,16 @@ static void save_summary(BenchResult *results, int n, const char *path) {
 /* ─── main ──────────────────────────────────────── */
 int main(int argc, char **argv) {
     bool use_rl  = (argc > 1 && strcmp(argv[1], "--rl") == 0);
-    bool train   = (argc > 2 && strcmp(argv[2], "--train") == 0);
-    (void)train;
+    uint64_t base_seed = 1;
+    uint32_t n_seeds = use_rl ? 1 : 5;
+    for (int i = 1; i + 1 < argc; i++) {
+        if (strcmp(argv[i], "--seed") == 0) base_seed = strtoull(argv[++i], NULL, 10);
+        else if (strcmp(argv[i], "--seeds") == 0) n_seeds = (uint32_t)strtoul(argv[++i], NULL, 10);
+    }
+    if (n_seeds == 0 || n_seeds > 50) {
+        fprintf(stderr, "--seeds must be between 1 and 50\n");
+        return 2;
+    }
 
     /* workload */
     WorkloadType wl      = WL_HOTCOLD;
@@ -180,23 +214,20 @@ int main(int argc, char **argv) {
     printf("LBA_COUNT=%u  N_WRITES=%u  WORKLOAD=hot-cold\n\n",
            LBA_COUNT, n_writes);
 
-    BenchResult results[3];
+    BenchResult results[150];
     int         n_res = 0;
 
     bool skip_baselines = (getenv("FTL_SKIP_BASELINES") != NULL);
 
     if (!skip_baselines) {
-    /* 1. Greedy */
-    printf("--- Greedy GC ---\n");
-    results[n_res++] = run_bench(GC_POLICY_GREEDY, wl, n_writes,
-                                  "greedy", false);
-    printf("\n");
-
-    /* 2. Random */
-    printf("--- Random GC ---\n");
-    results[n_res++] = run_bench(GC_POLICY_RANDOM, wl, n_writes,
-                                  "random", false);
-    printf("\n");
+        for (uint32_t s = 0; s < n_seeds; s++) {
+            uint64_t seed = base_seed + s;
+            printf("--- Baselines (seed=%llu) ---\n", (unsigned long long)seed);
+            results[n_res++] = run_bench(GC_POLICY_GREEDY, wl, n_writes,
+                                          "greedy", seed, false);
+            results[n_res++] = run_bench(GC_POLICY_RANDOM, wl, n_writes,
+                                          "random", seed, false);
+        }
     }
 
     /* 3. RL (only if --rl flag given; agent must be running separately) */
@@ -206,8 +237,10 @@ int main(int argc, char **argv) {
             fprintf(stderr, "IPC init failed\n");
             return 1;
         }
+        const char *seed_env = getenv("FTL_SEED");
+        uint64_t rl_seed = seed_env ? strtoull(seed_env, NULL, 10) : base_seed;
         results[n_res++] = run_bench(GC_POLICY_RL, wl, n_writes,
-                                      "ppo", true);
+                                      "ppo", rl_seed, true);
         ipc_close_server();
         printf("\n");
     }
@@ -223,8 +256,9 @@ int main(int argc, char **argv) {
 
     printf("\n=== Summary ===\n");
     for (int i = 0; i < n_res; i++)
-        printf("  %-8s  WAF=%.4f  GC_runs=%lu\n",
+        printf("  %-8s seed=%llu WAF=%.4f  GC_runs=%lu\n",
             results[i].name,
+            (unsigned long long)results[i].seed,
             results[i].final_waf,
             (unsigned long)results[i].total_gc_runs);
 

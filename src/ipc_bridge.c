@@ -22,6 +22,26 @@ static int g_listen_fd = -1;
 static int g_client_fd = -1;
 static IPCFrame g_frame;
 
+static int send_all(int fd, const char *buf, size_t len) {
+    size_t off = 0;
+    while (off < len) {
+        int n = send(fd, buf + off, (int)(len - off), 0);
+        if (n <= 0) return -1;
+        off += (size_t)n;
+    }
+    return 0;
+}
+
+static int recv_all(int fd, char *buf, size_t len) {
+    size_t off = 0;
+    while (off < len) {
+        int n = recv(fd, buf + off, (int)(len - off), 0);
+        if (n <= 0) return -1;
+        off += (size_t)n;
+    }
+    return 0;
+}
+
 static int socket_close(int fd) {
 #if defined(_WIN32)
     return closesocket(fd);
@@ -105,7 +125,7 @@ IPCFrame *ipc_frame(void) { return &g_frame; }
 
 uint32_t ipc_call_agent(float *features, uint32_t n_feat,
                          uint32_t *cand,    uint32_t n_cand,
-                         double reward,     uint32_t done) {
+                         double reward) {
     if (!cand || n_cand == 0) return 0;
 
     if (g_client_fd < 0) {
@@ -118,7 +138,7 @@ uint32_t ipc_call_agent(float *features, uint32_t n_feat,
     g_frame.n_feat  = n_feat;
     g_frame.n_cand  = n_cand;
     g_frame.reward  = reward;
-    g_frame.done    = done;
+    g_frame.done    = 0;
     if (features && n_feat > 0) {
         memcpy(g_frame.features, features, n_feat * sizeof(float));
     }
@@ -126,16 +146,20 @@ uint32_t ipc_call_agent(float *features, uint32_t n_feat,
         memcpy(g_frame.cand, cand, n_cand * sizeof(uint32_t));
     }
 
-    if (send(g_client_fd, (const char *)&g_frame, sizeof(g_frame), 0) != (int)sizeof(g_frame)) {
-        perror("send");
-        return cand[0];
-    }
-
-    int received = recv(g_client_fd, (char *)&g_frame, sizeof(g_frame), 0);
-    if (received != (int)sizeof(g_frame)) {
-        perror("recv");
-        return cand[0];
+    if (send_all(g_client_fd, (const char *)&g_frame, sizeof(g_frame)) < 0 ||
+        recv_all(g_client_fd, (char *)&g_frame, sizeof(g_frame)) < 0) {
+        fprintf(stderr, "IPC frame transfer failed; aborting RL run\n");
+        exit(EXIT_FAILURE);
     }
 
     return g_frame.victim;
+}
+
+int ipc_send_done(double reward) {
+    if (g_client_fd < 0) return -1;
+    memset(&g_frame, 0, sizeof(g_frame));
+    g_frame.command = IPC_CMD_SHUTDOWN;
+    g_frame.reward = reward;
+    g_frame.done = 1;
+    return send_all(g_client_fd, (const char *)&g_frame, sizeof(g_frame));
 }

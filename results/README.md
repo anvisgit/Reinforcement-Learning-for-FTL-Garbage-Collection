@@ -1,0 +1,1 @@
+Benchmark CSV files are generated here when `ftl_bench` runs. The old checked-in result snapshot was removed because its PPO WAF did not match the README and it was produced before the seeded benchmark fixes. Run `./ftl_bench --seeds 5 --seed 1` to create fresh baseline results.

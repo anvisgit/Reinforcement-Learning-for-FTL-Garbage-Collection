@@ -11,8 +11,7 @@ handled by masking).
 State per candidate: [invalid_ratio, valid_ratio, free_ratio, pe_norm, age_norm]
 Global state (shared across candidates): [waf, util, free_ratio_global, gc_pressure]
 
-Reward: shaped as negative WAF delta at each GC decision, i.e. agent is
-rewarded for choices that keep the cumulative write-amplification low.
+Reward: invalid-page fraction of the selected victim (higher is better).
 """
 
 import numpy as np
@@ -59,11 +58,11 @@ class PPOPolicy(nn.Module):
         value = self.value_head(global_feat).squeeze(-1)    # (B,)
         return logits, value
 
-    def act(self, global_feat, cand_feats, mask):
+    def act(self, global_feat, cand_feats, mask, deterministic=False):
         with torch.no_grad():
             logits, value = self.forward(global_feat, cand_feats, mask)
             dist = Categorical(logits=logits)
-            action = dist.sample()
+            action = logits.argmax(dim=-1) if deterministic else dist.sample()
             logp = dist.log_prob(action)
         return action, logp, value
 

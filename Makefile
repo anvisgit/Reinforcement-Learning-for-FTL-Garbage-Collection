@@ -25,11 +25,9 @@ clean:
 	rm -rf results/*.csv
 
 run-baselines: $(BIN)
-	mkdir -p results
-	./$(BIN)
+	./$(BIN) --seeds 5 --seed 1
 
 run-rl: $(BIN)
-	mkdir -p results
 	./$(BIN) --rl
 
 .PHONY: all clean run-baselines run-rl

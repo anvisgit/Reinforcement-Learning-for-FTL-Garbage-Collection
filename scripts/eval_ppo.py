@@ -21,8 +21,10 @@ def main():
 
     frame = connect()
     print("Connected. Running inference episode against full benchmark workload...")
-    buf, ep_reward, steps = run_episode(policy, frame, collect=False)
-    print(f"Inference complete: steps={steps} cumulative_reward={ep_reward:.4f}")
+    buf, ep_reward, steps, greedy_fraction = run_episode(
+        policy, frame, collect=False, deterministic=True)
+    print(f"Inference complete: steps={steps} cumulative_reward={ep_reward:.4f} "
+          f"greedy_match={greedy_fraction:.3f}")
     frame.close()
 
 

@@ -31,6 +31,7 @@ typedef struct {
 
     uint64_t    total_gc_runs;
     uint64_t    total_gc_copies;     /* valid pages relocated         */
+    uint64_t    rng_state;           /* independent GC-policy RNG       */
 
     GCPolicy    gc_policy;
 
@@ -46,7 +47,7 @@ typedef struct {
 } FTL;
 
 /* ──────────────── API ─────────────────────────── */
-FTL  *ftl_create(NANDDevice *nand, GCPolicy policy);
+FTL  *ftl_create(NANDDevice *nand, GCPolicy policy, uint64_t seed);
 void  ftl_destroy(FTL *ftl);
 
 int   ftl_write(FTL *ftl, uint32_t lba, const uint8_t *buf);

@@ -1,19 +1,8 @@
 """
-train_ppo.py — drives PPO training/inference by acting as the GC-victim
-oracle for the C FTL simulator over the shared-memory IPC bridge.
+train_ppo.py — drives PPO training/inference over the C simulator's TCP bridge.
 
-Usage:
-    # Terminal 1: start the C simulator with --rl (it will block waiting
-    # for the agent to connect)
-    ./ftl_bench --rl
-
-    # Terminal 2: run this script
-    python3 scripts/train_ppo.py --episodes 20 --save model.pt
-
-For training we run many short episodes against the C simulator,
-restarting the C process between episodes (simplest robust approach
-given the C side doesn't reset state mid-process). A wrapper script
-(run_training.sh) handles process orchestration.
+This script handles one simulator session. Use train_loop.py to restart the
+simulator across episodes and update the policy after every episode.
 """
 
 import argparse
@@ -26,16 +15,28 @@ from ipc_client import connect, CMD_PICK, CMD_SHUTDOWN
 from ppo_agent import PPOPolicy, PPOTrainer, RolloutBuffer, featurize
 
 
-def run_episode(policy, frame, max_steps=100000, collect=True):
+def run_episode(policy, frame, max_steps=100000, collect=True,
+                deterministic=False):
     buf = RolloutBuffer() if collect else None
     steps = 0
     episode_reward = 0.0
+    pending = None
+    greedy_matches = 0
+
+    def finish_pending(reward, done):
+        nonlocal episode_reward
+        if pending is None:
+            return
+        episode_reward += reward
+        if collect:
+            buf.add(*pending, reward, float(done))
 
     while steps < max_steps:
         frame.wait_for_command()
         data = frame.read()
 
         if data["command"] == CMD_SHUTDOWN:
+            finish_pending(data["reward"], True)
             break
         if data["command"] != CMD_PICK:
             frame.signal_done()
@@ -44,7 +45,10 @@ def run_episode(policy, frame, max_steps=100000, collect=True):
         g, c, m = featurize(data)
         g_b, c_b, m_b = g.unsqueeze(0), c.unsqueeze(0), m.unsqueeze(0)
 
-        action, logp, value = policy.act(g_b, c_b, m_b)
+        # The C frame carries the reward for the preceding action.
+        finish_pending(data["reward"], False)
+        action, logp, value = policy.act(g_b, c_b, m_b,
+                                         deterministic=deterministic)
         action_idx = int(action.item())
         n_cand = data["n_cand"]
         action_idx = min(action_idx, n_cand - 1) if n_cand > 0 else 0
@@ -52,26 +56,19 @@ def run_episode(policy, frame, max_steps=100000, collect=True):
 
         frame.write_victim(victim_block)
 
-        reward = data["reward"]
-        done = bool(data["done"])
-        episode_reward += reward
-
-        if collect:
-            buf.add(g, c, m, action.squeeze(0), logp.squeeze(0),
-                    value.item(), reward, float(done))
+        pending = (g, c, m, action.squeeze(0), logp.squeeze(0), value.item())
+        # Candidate zero is the greedy choice because C sends candidates in
+        # descending invalid-page order.
+        greedy_matches += int(action_idx == 0)
 
         frame.signal_done()
         steps += 1
 
-        if done:
-            break
-
-    return buf, episode_reward, steps
+    return buf, episode_reward, steps, greedy_matches / max(steps, 1)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--episodes", type=int, default=1)
     ap.add_argument("--save", type=str, default=None)
     ap.add_argument("--load", type=str, default=None)
     ap.add_argument("--train", action="store_true",
@@ -85,17 +82,18 @@ def main():
 
     trainer = PPOTrainer(policy) if args.train else None
 
-    print("Connecting to FTL shared memory...")
+    print("Connecting to FTL TCP bridge...")
     frame = connect()
     print("Connected. Waiting for simulator commands...")
 
-    for ep in range(args.episodes):
+    for ep in range(1):
         t0 = time.time()
-        buf, ep_reward, steps = run_episode(policy, frame, collect=args.train)
+        buf, ep_reward, steps, greedy_fraction = run_episode(
+            policy, frame, collect=args.train)
         dt = time.time() - t0
 
         msg = f"Episode {ep+1}/{args.episodes}: steps={steps} " \
-              f"reward={ep_reward:.4f} time={dt:.2f}s"
+                  f"reward={ep_reward:.4f} greedy_match={greedy_fraction:.3f} time={dt:.2f}s"
 
         if args.train and buf is not None and len(buf) > 0:
             stats = trainer.update(buf)
